@@ -24,3 +24,30 @@ test("a denied process probe retains the existing valid-address policy without r
   assert.equal(resolveOwnership("known", { caller: null, status: { exists: true }, find: neverFind }).anchor, "known");
   assert.throws(() => resolveOwnership("expired", { caller: null, status: { exists: false }, find: neverFind }), /could not verify/);
 });
+test("a wrapper whose own terminal differs still owns the tab further up", () => {
+  const status = { exists: true, tty: "/dev/ttys012" };
+  const result = resolveOwnership("tab", { caller: ["ttys099", "ttys012"], status, find: neverFind });
+  assert.equal(result.anchor, "tab");
+});
+test("a wrapper resolves a stale address to the tab it really runs in", () => {
+  const result = resolveOwnership("stale", {
+    caller: ["ttys099", "ttys004"],
+    status: { exists: true, tty: "/dev/ttys005" },
+    find: (tty) => tty === "ttys004"
+      ? { exists: true, session: "own-tab", tty: "/dev/ttys004" }
+      : { exists: false },
+  });
+  assert.equal(result.anchor, "own-tab");
+});
+test("a chain with no iTerm-owned terminal cannot claim an expired tab", () => {
+  assert.throws(
+    () => resolveOwnership("expired", { caller: ["ttys099"], status: { exists: false }, find: () => ({ exists: false }) }),
+    /could not verify/,
+  );
+});
+test("an empty chain is detached and cannot claim a live tab", () => {
+  assert.throws(
+    () => resolveOwnership("live", { caller: [], status: { exists: true, tty: "/dev/ttys012" }, find: neverFind }),
+    /could not verify/,
+  );
+});
