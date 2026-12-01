@@ -17,7 +17,7 @@ import {
 import { parseAnchor } from "../src/node/anchor.mjs";
 import { resolveOwnership } from "../src/node/ownership.mjs";
 import { deliverDocument, finishRetirement } from "../src/node/delivery.mjs";
-import { callerTty } from "../src/node/caller.mjs";
+import { callerTty, callerTtyChain } from "../src/node/caller.mjs";
 import { renderDiagrams } from "../src/node/diagram.mjs";
 import { closeCandidates, resolveTarget } from "../src/node/target.mjs";
 import {
@@ -102,7 +102,7 @@ function requireOwnership(anchor) {
   const status = sessionStatus(PATHS, anchor);
   return resolveOwnership(anchor, {
     status, explicit: Boolean(parseAnchor(process.env.PANE_ANCHOR)),
-    caller: callerTty(), find: (tty) => sessionForTty(PATHS, tty),
+    caller: callerTtyChain(), find: (tty) => sessionForTty(PATHS, tty),
   });
 }
 

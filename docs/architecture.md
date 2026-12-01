@@ -25,17 +25,17 @@ The design separates document delivery from automatic evening. The watcher has n
 
 ```mermaid
 flowchart TD
-    ENV["ITERM_SESSION_ID names a tab"] --> WALK["nearest ancestor with a terminal"]
-    WALK --> ASK["iTerm2 reports that tab's terminal"]
-    ASK --> SAME{"same terminal?"}
+    ENV["ITERM_SESSION_ID names a tab"] --> WALK["ancestor terminals, nearest first"]
+    WALK --> ASK["iTerm2 reports the tab's terminal"]
+    ASK --> SAME{"tab terminal in the chain?"}
     SAME -->|yes| OPEN["open, close, or even"]
     SAME -->|no| STOP["refuse before rendering"]
     OVER["PANE_ANCHOR set"] -.-> OPEN
 ```
 
-Naming a tab is not being in it. The variable is inherited by every child, so a detached job keeps a valid address for a tab it left, and would otherwise split, close, or resize a tab nobody there asked it to touch. The caller's terminal is taken from the nearest ancestor that has one, because an agent runs its commands without a controlling terminal of their own; a detached caller reaches the init process without finding one and is refused. Both sides must be known, and the check runs before Markdown is rendered so a refusal leaves nothing behind. `PANE_ANCHOR` names a tab deliberately and skips the check, which is the way out for a multiplexer or a remote shell, where the terminal is genuinely not the tab's own.
+Naming a tab is not being in it. The variable is inherited by every child, so a detached job keeps a valid address for a tab it left, and would otherwise split, close, or resize a tab nobody there asked it to touch. The caller's terminals are read from each ancestor in turn, because an agent runs its commands without a controlling terminal of their own, and a wrapper such as a coding agent's command executor can give them a terminal that is not the tab's; the tab's own terminal must appear in that chain. A detached caller reaches the init process without finding one and is refused. Both sides must be known, and the check runs before Markdown is rendered so a refusal leaves nothing behind. `PANE_ANCHOR` names a tab deliberately and skips the check, which is the way out for a multiplexer or a remote shell, where the terminal is genuinely not the tab's own.
 
-A restored terminal can keep its old environment address after the native session identifier changes. Recovery requires a unique native session on the caller's actual terminal device. When a restored session lacks its `tty` variable, its native process identifier is resolved through the operating system. No selected-tab fallback is used.
+A restored terminal can keep its old environment address after the native session identifier changes. Recovery requires a unique native session on one of the caller's actual terminal devices, nearest first. When a restored session lacks its `tty` variable, its native process identifier is resolved through the operating system. No selected-tab fallback is used.
 
 A sandbox that denies process information makes the caller unplaceable rather than detached. Refusing then would turn the guard on every caller inside one, including the agents that use this tool most, so an unanswerable question is not treated as a failed answer and the check is skipped. `pane --doctor` reports which of the two applies.
 
