@@ -56,6 +56,7 @@ The watcher log is stored at `~/.local/state/iterm-pane/watch.log`. It records l
 
 ## A document did not open
 
+- `pane` refuses a document containing a Mermaid diagram the renderer rejects, including any unsupported type (`Markdown rendering failed: mdrender: diagram N failed ...`) and opens nothing, so a pane already showing the previous version keeps it. Fix the reported syntax error, or if the type is unsupported change it to a supported one (flowchart/graph, stateDiagram-v2, sequenceDiagram, classDiagram, erDiagram, xychart-beta), and run `pane` again. A diagram the renderer accepts is drawn as it reads it, so check the picture too; `mdrender doc.md --no-open` shows the same message.
 - Run the command inside the iTerm2 terminal pane whose tab should receive the document.
 - Confirm the file exists and `ITERM_SESSION_ID` is present: `test -n "$ITERM_SESSION_ID"`.
 - Run `pane --list` to inspect tracking state.

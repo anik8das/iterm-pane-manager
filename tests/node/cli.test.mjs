@@ -71,6 +71,22 @@ test("an explicit anchor supplies the tab when the variable is absent", () => {
   assert.doesNotMatch(result.stderr, /ITERM_SESSION_ID is missing/);
 });
 
+test("pane refuses a document whose diagram fails and opens nothing", () => {
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "iterm-pane-cli-"));
+  const source = path.join(directory, "document.md");
+  fs.writeFileSync(source, "# Chart\n\n```mermaid\npie showData\n```\n");
+  // The ownership gate asks the Python helper whether the tab exists before
+  // anything is rendered, so a stub answers it. The render must then fail
+  // before any other helper call, which the stub could not answer.
+  const stub = path.join(directory, "stub-python");
+  fs.writeFileSync(stub, '#!/bin/sh\necho \'{"exists": true, "tty": "/dev/ttys001"}\'\n', { mode: 0o755 });
+  const result = run([source], "", { PANE_ANCHOR: "w0t1p2:explicit", ITERM_PANE_PYTHON: stub });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^pane: Markdown rendering failed: mdrender: diagram 1 failed \(pie showData\)/);
+  assert.match(result.stderr, /supported diagram types: flowchart\/graph/);
+  assert.deepEqual(fs.readdirSync(directory).sort(), ["document.md", "stub-python"]);
+});
+
 test("the usage text says a detached process is refused", () => {
   const result = run(["--help"]);
   assert.equal(result.status, 0);

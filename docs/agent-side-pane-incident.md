@@ -58,7 +58,7 @@ sequenceDiagram
 - Flowcharts, call-sequence diagrams, state diagrams, class diagrams, entity-relationship diagrams, and XY charts render directly in Node.
 - Removed the renderer's optional remote-font import so generated pages make no font request and remain self-contained.
 - Kept HTML labels escaped; a regression test proves diagram text cannot inject a script element.
-- A malformed diagram becomes a visible error inside the document instead of discarding the whole page.
+- A diagram the renderer rejects fails the render with a message naming it; at first it became an error box inside the page, which let a broken page reach the reader with the command still exiting 0.
 - `pane --doctor` now renders flow, sequence, and state diagrams and requires inline SVG from all three.
 - Document creation has a separate 30-second deadline, while fast read-only helpers keep the existing 10-second bound.
 - A private creation receipt records the new pane immediately. If termination lands before that receipt, the caller compares the target tab with its pre-split session list and recovers only the new pane carrying this document's unique profile name. Either path closes the exact pane instead of leaving it untracked.
@@ -69,8 +69,7 @@ sequenceDiagram
 
 | Failure | Result |
 | --- | --- |
-| Unsupported diagram kind | That diagram shows a visible error; the rest of the document renders. |
-| Malformed diagram | That diagram shows the renderer's first error line. |
+| Diagram the renderer rejects, including any unsupported type | The render fails naming each such diagram and its first error line, lists the supported types, and writes no page; `pane` refuses to open the document. A diagram the renderer accepts renders as it draws it, even if the source is incomplete. |
 | WebKit reaches 400 content processes | The doctor names the process count and reports that macOS is rejecting new browser processes. |
 | Document helper is terminated after a split | The caller uses the receipt, or the pre-split session list plus unique profile name, to close the exact new pane. |
 | Caller has no visible terminal | The ownership guard refuses it before rendering. |

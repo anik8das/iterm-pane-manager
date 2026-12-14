@@ -55,6 +55,8 @@ flowchart LR
 
 The renderer escapes diagram labels and strips its optional remote-font import. Each finished page therefore contains its diagrams inline and needs no network request to display them.
 
+A diagram the renderer rejects fails the whole render (one it accepts renders as drawn, even if incomplete): an in-page error box would reach the reader and tell the agent nothing, because the command still exited 0. `src/node/diagram.mjs` lists the supported types.
+
 Raw HTML in a source document is discarded. The diagram placeholder therefore carries an explicit `hName`/`hProperties` shape rather than being a raw HTML node, which keeps untrusted markup out of the page without losing the placeholder. YAML and TOML frontmatter are parsed so they are dropped rather than rendered. As in every frontmatter-aware renderer, an opening `---` is a fence rather than a thematic break, so a document that starts with a rule loses its first block; a rule anywhere else is untouched. The title comes from the first non-empty level-1 heading at the top level of the tree, ignoring headings quoted inside blockquotes or list items, and falls back to the file name.
 
 ### iTerm2 boundary
@@ -188,5 +190,5 @@ ownership guard itself does not trust inherited addresses more broadly.
 | WebKit reaches its 400-process limit | The doctor fails with the measured count before a false all-clear. |
 | Layout cannot settle | The watcher records the unchanged signature and stops retrying until shape changes. |
 | Repeated external resizing | The burst guard pauses mutation for 60 seconds. |
-| Unsupported diagram | That diagram becomes a visible error; the rest of the page renders. |
+| Diagram the renderer rejects, including any unsupported type | `mdrender` prints one line per failed diagram and the supported types, exits 1 and writes no page; `pane` refuses before opening anything, and a pane already showing the previous page keeps it. |
 | Failed update | The installer restores the previous runtime symlink and watcher. |

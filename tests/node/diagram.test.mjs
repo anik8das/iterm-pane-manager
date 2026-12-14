@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { renderDiagrams } from "../../src/node/diagram.mjs";
+import { SUPPORTED_DIAGRAMS, diagramFailures, renderDiagrams } from "../../src/node/diagram.mjs";
 
 test("supported diagram types render to self-contained inline SVG", () => {
   const charts = [
@@ -47,4 +47,31 @@ test("a malformed diagram becomes a visible per-diagram error", () => {
   const [result] = renderDiagrams(["not a diagram"]);
   assert.equal(typeof result.error, "string");
   assert.ok(result.error.length > 0);
+});
+
+test("the supported list names exactly the types the renderer accepts", () => {
+  const samples = {
+    "flowchart/graph": ["flowchart LR\n  A --> B", "graph TD\n  A --> B"],
+    "stateDiagram-v2": ["stateDiagram-v2\n  [*] --> A"],
+    sequenceDiagram: ["sequenceDiagram\n  A->>B: hi"],
+    classDiagram: ["classDiagram\n  class A"],
+    erDiagram: ["erDiagram\n  A ||--o{ B : has"],
+    "xychart-beta": ['xychart-beta\n  x-axis ["a", "b"]\n  bar [1, 2]'],
+  };
+  assert.deepEqual(SUPPORTED_DIAGRAMS.split(", "), Object.keys(samples));
+  for (const charts of Object.values(samples)) {
+    for (const result of renderDiagrams(charts)) assert.match(result.svg ?? result.error, /<svg/);
+  }
+  for (const unsupported of ["pie showData\n  \"A\" : 1", "gantt\n  title x", "journey", "mindmap"]) {
+    const [result] = renderDiagrams([unsupported]);
+    assert.match(result.error, /Invalid mermaid header/);
+  }
+});
+
+test("failures are reported by 1-based number with the first source line", () => {
+  const charts = ["flowchart LR\n  A --> B", "\n  pie showData\n  \"A\" : 1"];
+  const failures = diagramFailures(charts, renderDiagrams(charts));
+  assert.equal(failures.length, 1);
+  assert.match(failures[0], /^diagram 2 failed \(pie showData\): Invalid mermaid header/);
+  assert.deepEqual(diagramFailures(charts.slice(0, 1), renderDiagrams(charts.slice(0, 1))), []);
 });
