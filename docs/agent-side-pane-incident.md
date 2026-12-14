@@ -58,7 +58,7 @@ sequenceDiagram
 - Flowcharts, call-sequence diagrams, state diagrams, class diagrams, entity-relationship diagrams, and XY charts render directly in Node.
 - Removed the renderer's optional remote-font import so generated pages make no font request and remain self-contained.
 - Kept HTML labels escaped; a regression test proves diagram text cannot inject a script element.
-- A malformed diagram becomes a visible error inside the document instead of discarding the whole page.
+- A malformed diagram fails the render with a message naming it; at first it became an error box inside the page, which let a broken page reach the reader with the command still exiting 0.
 - `pane --doctor` now renders flow, sequence, and state diagrams and requires inline SVG from all three.
 - Document creation has a separate 30-second deadline, while fast read-only helpers keep the existing 10-second bound.
 - A private creation receipt records the new pane immediately. If termination lands before that receipt, the caller compares the target tab with its pre-split session list and recovers only the new pane carrying this document's unique profile name. Either path closes the exact pane instead of leaving it untracked.

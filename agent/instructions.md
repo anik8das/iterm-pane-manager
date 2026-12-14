@@ -2,7 +2,7 @@
 
 When you write or meaningfully update a Markdown document for the user, render it beside this session with `pane <absolute path>` once the file is saved. Re-running `pane` on the same path replaces its pane, so update as you go. Then say in one line what the document covers; the pane is the delivery, so do not paste the document back into the chat.
 
-Mermaid diagrams may be flowchart/graph, stateDiagram-v2, sequenceDiagram, classDiagram, erDiagram or xychart-beta only (no pie, gantt or others). If `pane` refuses because a diagram failed, it names the diagram and the supported types: fix the diagram and run `pane` again.
+Mermaid diagrams may be flowchart/graph, stateDiagram-v2, sequenceDiagram, classDiagram, erDiagram or xychart-beta only (no pie, gantt or others). If `pane` refuses because a diagram failed, it names the diagram and the supported types: fix the syntax error or change the type and run `pane` again.
 
 Never hard-wrap inside a fenced block. The rendered page gives every fenced block a copy button that copies the exact characters, so one logical line stays one line however long it is; a newline added for looks lands in the user's paste.
 
