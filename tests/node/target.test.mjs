@@ -5,7 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { closeCandidates, normalizeUrl, resolveTarget } from "../../src/node/target.mjs";
+import { TargetError, closeCandidates, normalizeUrl, resolveTarget } from "../../src/node/target.mjs";
 
 function temporaryDirectory() {
   return fs.mkdtempSync(path.join(os.tmpdir(), "iterm-pane-target-"));
@@ -45,4 +45,17 @@ test("close still resolves a document after its source was deleted", () => {
 test("raw Markdown skips rendering", () => {
   const filePath = fixture("document.md", "# Document\n");
   assert.equal(fileURLToPath(resolveTarget(filePath, { raw: true })), filePath);
+});
+
+test("a document whose diagram fails to render is refused, not delivered", () => {
+  const renderer = path.join(import.meta.dirname, "../../bin/mdrender.mjs");
+  const filePath = fixture("document.md", "# Chart\n\n```mermaid\npie showData\n```\n");
+  assert.throws(
+    () => resolveTarget(filePath, { renderer }),
+    (error) =>
+      error instanceof TargetError &&
+      /Markdown rendering failed: mdrender: diagram 1 failed \(pie showData\)/.test(error.message) &&
+      /supported diagram types: flowchart\/graph/.test(error.message),
+  );
+  assert.deepEqual(fs.readdirSync(path.dirname(filePath)), ["document.md"]);
 });

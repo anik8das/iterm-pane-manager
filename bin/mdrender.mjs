@@ -3,7 +3,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { renderDiagrams } from "../src/node/diagram.mjs";
+import { SUPPORTED_DIAGRAMS, diagramFailures, renderDiagrams } from "../src/node/diagram.mjs";
 import { fillDiagrams, markdownToBody } from "../src/node/markdown.mjs";
 
 function escapeHtml(value) {
@@ -72,7 +72,6 @@ th{font-weight:650;color:var(--muted);font-size:.8rem;text-transform:uppercase;l
 tbody tr:last-child td{border-bottom:none}tbody tr:hover{background:var(--card)}
 figure.diagram{margin:1.6em 0}.diagram-scroll{overflow-x:auto;background:#fbfcfd;border:1px solid var(--line);border-radius:12px;padding:22px;display:flex;justify-content:safe center;color:#1c2024}
 .diagram-scroll svg{max-width:none;height:auto;flex:none}.diagram-scroll svg text{fill:#1c2024}
-.diagram.error{background:#ffe9e9;color:#8a1f1f;padding:14px;border-radius:8px;font-family:monospace;font-size:.85rem}
 /* Wrapped lines now reach the right edge, so keep them out from under the button. */
 .codeblock{position:relative;margin:1.3em 0}.codeblock pre{margin:0;padding-right:5.5em}
 .copy-button{position:absolute;top:8px;right:8px;font:600 .7rem/1 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px;cursor:pointer;opacity:.5}
@@ -113,14 +112,22 @@ async function main(args) {
 
   const markdown = fs.readFileSync(source, "utf8");
   const { body: rawBody, charts, title: heading } = await markdownToBody(markdown);
-  const diagrams = await renderDiagrams(charts);
-  const body = fillDiagrams(rawBody, (index) => {
-    const result = diagrams[index];
-    if (!result || result.error) {
-      return `<div class="diagram error">Diagram ${index + 1} failed: ${escapeHtml(result?.error ?? "missing result")}</div>`;
-    }
-    return `<figure class="diagram"><div class="diagram-scroll">${result.svg}</div></figure>`;
-  });
+  const diagrams = renderDiagrams(charts);
+  // A page with a broken diagram must not reach the reader, and an agent only
+  // learns of it from the exit status. Nothing is written, so a pane already
+  // showing the previous good page keeps it.
+  const failures = diagramFailures(charts, diagrams);
+  if (failures.length) {
+    for (const line of failures) console.error(`mdrender: ${line}`);
+    console.error(
+      `mdrender: supported diagram types: ${SUPPORTED_DIAGRAMS}. No page was written; fix the diagram and run again.`,
+    );
+    return 1;
+  }
+  const body = fillDiagrams(
+    rawBody,
+    (index) => `<figure class="diagram"><div class="diagram-scroll">${diagrams[index].svg}</div></figure>`,
+  );
 
   const title = heading || path.basename(source).replace(/\.md$/i, "");
   const output = source.replace(/\.md$/i, ".html");

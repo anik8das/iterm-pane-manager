@@ -40,3 +40,21 @@ export function renderDiagrams(charts) {
     }
   });
 }
+
+// The types beautiful-mermaid routes to a renderer: its detectDiagramType
+// (sequenceDiagram, classDiagram, erDiagram, xychart) plus parseMermaid's
+// flowchart/graph and stateDiagram(-v2) default. Anything else, a pie chart
+// for one, is rejected with "Invalid mermaid header".
+export const SUPPORTED_DIAGRAMS =
+  "flowchart/graph, stateDiagram-v2, sequenceDiagram, classDiagram, erDiagram, xychart-beta";
+
+// One line per failed diagram: its 1-based number, its first source line, and
+// the renderer's message. Empty when every diagram rendered.
+export function diagramFailures(charts, results) {
+  return results.flatMap((result, index) => {
+    if (!result.error) return [];
+    const first = (charts[index].split("\n").find((line) => line.trim()) ?? "").trim();
+    const shown = first.length > 80 ? `${first.slice(0, 79)}...` : first;
+    return [`diagram ${index + 1} failed (${shown || "empty"}): ${result.error}`];
+  });
+}

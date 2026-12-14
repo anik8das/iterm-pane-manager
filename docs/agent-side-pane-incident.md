@@ -69,8 +69,7 @@ sequenceDiagram
 
 | Failure | Result |
 | --- | --- |
-| Unsupported diagram kind | That diagram shows a visible error; the rest of the document renders. |
-| Malformed diagram | That diagram shows the renderer's first error line. |
+| Unsupported or malformed diagram | The render fails naming each diagram and its first error line, lists the supported types, and writes no page; `pane` refuses to open the document. |
 | WebKit reaches 400 content processes | The doctor names the process count and reports that macOS is rejecting new browser processes. |
 | Document helper is terminated after a split | The caller uses the receipt, or the pre-split session list plus unique profile name, to close the exact new pane. |
 | Caller has no visible terminal | The ownership guard refuses it before rendering. |
